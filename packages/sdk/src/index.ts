@@ -59,6 +59,12 @@ async function consumeSSE(res: Response, onEvent: (event: RuntimeEvent) => void)
 export function createClient(baseUrl = "http://127.0.0.1:4517") {
   const root = baseUrl.replace(/\/$/, "")
 
+  async function getJson<T>(path: string): Promise<T> {
+    const res = await fetch(`${root}${path}`)
+    if (!res.ok) throw new Error(`GET ${path} failed: HTTP ${res.status}`)
+    return (await res.json()) as T
+  }
+
   async function postStream(
     path: string,
     body: unknown,
@@ -77,14 +83,14 @@ export function createClient(baseUrl = "http://127.0.0.1:4517") {
 
   return {
     async health(): Promise<{ ok: boolean; version?: string }> {
-      return (await (await fetch(`${root}/health`)).json()) as { ok: boolean; version?: string }
+      return getJson<{ ok: boolean; version?: string }>("/health")
     },
     async agents(): Promise<AgentInfo[]> {
-      const data = (await (await fetch(`${root}/agents`)).json()) as { agents: AgentInfo[] }
+      const data = await getJson<{ agents: AgentInfo[] }>("/agents")
       return data.agents
     },
     async sessions(): Promise<unknown[]> {
-      const data = (await (await fetch(`${root}/sessions`)).json()) as { sessions: unknown[] }
+      const data = await getJson<{ sessions: unknown[] }>("/sessions")
       return data.sessions
     },
     run(input: RunInput, onEvent: (e: RuntimeEvent) => void, signal?: AbortSignal): Promise<void> {
