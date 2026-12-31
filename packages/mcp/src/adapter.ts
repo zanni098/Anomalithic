@@ -38,9 +38,13 @@ export function adaptMcpTools(list: McpToolListItem[], caller: McpCaller, prefix
     parameters: item.inputSchema ?? { type: "object", properties: {} },
     async execute(args) {
       const res = await caller.callTool(item.name, args)
+      const output = flattenContent(res.content)
+      if (res.isError) {
+        throw new Error(res.content?.length && output ? output : "MCP tool returned an error without content")
+      }
       return {
         title: item.name,
-        output: flattenContent(res.content),
+        output,
         metadata: { mcp: true, isError: Boolean(res.isError) },
       }
     },
